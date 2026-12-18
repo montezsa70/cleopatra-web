@@ -37,6 +37,7 @@
   <div class="brand"><span class="dot"></span>Cleopatra</div>
   <div id="root"><div class="msg">Loading…</div></div>
 </main>
+<script src="config.js"></script>
 <script>
 const SUPABASE_URL = "https://eneluwznshigyltrrotr.supabase.co";
 // Public anon key (safe to expose; row-level security protects data).
@@ -78,9 +79,11 @@ function msg(t){ root.replaceChildren(el("div","msg",t)); }
       ? "intent://quest/"+id+"#Intent;scheme=cleopatra;package=app.cleopatra;end"
       : "#";
     const note = el("div","note", isAndroid
-      ? "Don't have the app yet? Ask the person who shared this for the download link."
+      ? "Don't have the app yet? Get it below, then open this link again."
       : "Cleopatra is on Android. Open this link on your phone to join.");
-    root.replaceChildren(card, ...(isAndroid ? [open] : []), note);
+    const get = cleoDownloadButton("ghost");
+    get.classList.remove("primary");
+    root.replaceChildren(card, ...(isAndroid ? [open] : []), get, note);
     document.title = q.title + " · Cleopatra";
   }catch(e){ msg("Couldn't load this quest. Check your connection."); }
 })();

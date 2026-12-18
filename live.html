@@ -28,6 +28,7 @@
   <div class="brand"><span class="dot"></span>Cleopatra</div>
   <div id="root"><div class="msg">Loading…</div></div>
 </main>
+<script src="config.js"></script>
 <script>
 const SUPABASE_URL = "https://eneluwznshigyltrrotr.supabase.co";
 // Public anon key (safe to expose; the server only returns the one share this secret link points to).
@@ -53,7 +54,9 @@ async function load(){
     const f=el("iframe","map"); f.src=src; f.title="Map";
     const row=el("div","row"); const a=el("a","btn","Open in Maps");
     a.href="https://www.openstreetmap.org/?mlat="+la+"&mlon="+ln+"#map=17/"+la+"/"+ln; a.target="_blank"; a.rel="noopener";
-    row.append(a); wrap.append(h,sub,f,row);
+    row.append(a);
+    const get = cleoDownloadButton("ghost"); get.classList.remove("primary"); get.classList.add("btn"); row.append(get);
+    wrap.append(h,sub,f,row);
     root.replaceChildren(wrap);
   }catch(e){ msg("Couldn't load. Check your connection."); }
 }
