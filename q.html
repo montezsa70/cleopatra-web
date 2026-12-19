@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="icon" href="img/favicon-32.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cleopatra · Side quest</title>
+<meta property="og:title" content="A side quest on Cleopatra">
+<meta property="og:description" content="Join free side quests with people near you.">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#111;--ink2:#595959;--line:#E6E4E0;--surface:#F5F4F2;--accent:#2340C8;--sun:#F2B63C}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Poppins,system-ui,sans-serif;background:#fff;color:var(--ink);display:flex;justify-content:center;padding:24px 16px}
+  main{width:100%;max-width:380px}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:500;font-size:20px;margin:8px 0 20px}
+  .brand img{width:34px;height:34px;border-radius:10px}
+  .card{position:relative;aspect-ratio:4/5;border-radius:28px;overflow:hidden;background:var(--ink);color:#fff;opacity:0;transform:translateY(16px) scale(.97);animation:in .6s cubic-bezier(.2,.8,.2,1) forwards}
+  .card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:zoom 9s ease-in-out infinite alternate}
+  .shade{position:absolute;inset:0;background:linear-gradient(#11111133,#11111100 40%,#111111e6)}
+  .cat{position:absolute;top:20px;left:20px;background:#fff;color:var(--ink);font-size:13px;font-weight:600;border-radius:99px;padding:6px 12px}
+  .info{position:absolute;left:22px;right:22px;bottom:22px}
+  h1{font-size:28px;line-height:1.15;font-weight:500;margin:0 0 10px;letter-spacing:-.4px}
+  .meta{font-size:14px;opacity:.9;margin:2px 0}
+  .row{display:flex;justify-content:space-between;border-top:1px solid #ffffff33;margin-top:14px;padding-top:12px;font-size:13px}
+  .row b{color:var(--sun);font-weight:600}
+  .btn{display:block;text-align:center;text-decoration:none;font-weight:600;font-size:16px;border-radius:99px;padding:16px;margin-top:16px}
+  .primary{background:var(--accent);color:#fff}
+  .ghost{border:1.5px solid var(--line);color:var(--ink)}
+  .note{color:var(--ink2);font-size:13px;text-align:center;margin-top:14px;line-height:1.5}
+  .msg{padding:60px 0;text-align:center;color:var(--ink2)}
+  @keyframes in{to{opacity:1;transform:none}}
+  @keyframes zoom{to{transform:scale(1.12)}}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="img/logo-64.png" alt="">Cleopatra</div>
+  <div id="root"><div class="msg">Loading…</div></div>
+</main>
+<script src="config.js"></script>
+<script>
+const SUPABASE_URL = "https://eneluwznshigyltrrotr.supabase.co";
+// Public anon key (safe to expose; row-level security protects data).
+const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVuZWx1d3puc2hpZ3lsdHJyb3RyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNzMyMDgsImV4cCI6MjExMjk0OTIwOH0.7_EN2c5cVzNDrFmxKYfN9mtG36WUQR2Q8FWajXJFvT8";
+const root = document.getElementById("root");
+const id = new URLSearchParams(location.search).get("id") || "";
+const isAndroid = /android/i.test(navigator.userAgent);
+
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+function msg(t){ root.replaceChildren(el("div","msg",t)); }
+
+(async () => {
+  if(!/^[0-9a-f-]{36}$/i.test(id)) return msg("This link doesn't look right.");
+  try{
+    const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/public_quest", {
+      method:"POST",
+      headers:{apikey:ANON, Authorization:"Bearer "+ANON, "Content-Type":"application/json"},
+      body: JSON.stringify({q:id})
+    });
+    const rows = await r.json();
+    const q = Array.isArray(rows) ? rows[0] : null;
+    if(!q) return msg("This quest is no longer available.");
+
+    const d = new Date(q.starts_at);
+    const when = d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"short"}) + " · " +
+                 d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+    const left = Math.max(0, q.spots - q.going_count);
+
+    const card = el("div","card");
+    if(q.cover_url && /^https:\/\//.test(q.cover_url)){ const im=el("img"); im.src=q.cover_url; im.alt=""; card.append(im); }
+    card.append(el("div","shade"), el("div","cat",q.category));
+    const info = el("div","info");
+    info.append(el("h1",null,q.title), el("div","meta",when), el("div","meta",q.place));
+    const row = el("div","row"); row.append(el("span",null,"with "+(q.host_name||"a host")), el("b",null,left>0 ? left+" spots left" : "Full"));
+    info.append(row); card.append(info);
+
+    const open = el("a","btn primary","Open in Cleopatra");
+    open.href = isAndroid
+      ? "intent://quest/"+id+"#Intent;scheme=cleopatra;package=app.cleopatra;end"
+      : "#";
+    const note = el("div","note", isAndroid
+      ? "Don't have the app yet? Get it below, then open this link again."
+      : "Cleopatra is on Android. Open this link on your phone to join.");
+    const get = cleoDownloadButton("ghost");
+    get.classList.remove("primary");
+    root.replaceChildren(card, ...(isAndroid ? [open] : []), get, note);
+    document.title = q.title + " · Cleopatra";
+  }catch(e){ msg("Couldn't load this quest. Check your connection."); }
+})();
+</script>
+</body>
+</html>
