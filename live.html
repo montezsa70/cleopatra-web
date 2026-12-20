@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="icon" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Live location · Cleopatra</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#111;--ink2:#595959;--line:#E6E4E0;--surface:#F5F4F2;--accent:#2340C8;--sun:#F2B63C}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Poppins,system-ui,sans-serif;background:#fff;color:var(--ink);display:flex;justify-content:center;padding:24px 16px}
+  main{width:100%;max-width:420px}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:500;font-size:20px;margin:8px 0 18px}
+  .brand img{width:34px;height:34px;border-radius:10px}
+  h1{font-size:26px;font-weight:500;letter-spacing:-.4px;margin:0 0 6px}
+  .sub{color:var(--ink2);font-size:14px;margin:0 0 16px}
+  .map{width:100%;height:360px;border:0;border-radius:24px;background:var(--surface)}
+  .row{display:flex;gap:10px;margin-top:14px}
+  a.btn{flex:1;text-align:center;text-decoration:none;font-weight:600;font-size:15px;border-radius:99px;padding:14px;border:1.5px solid var(--line);color:var(--ink)}
+  .msg{padding:60px 0;text-align:center;color:var(--ink2)}
+  .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1F7A4D;margin-right:6px;animation:p 1.4s infinite}
+  @keyframes p{50%{opacity:.3}}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="logo-64.png" alt="">Cleopatra</div>
+  <div id="root"><div class="msg">Loading…</div></div>
+</main>
+<script src="config.js"></script>
+<script>
+const SUPABASE_URL = "https://eneluwznshigyltrrotr.supabase.co";
+// Public anon key (safe to expose; the server only returns the one share this secret link points to).
+const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVuZWx1d3puc2hpZ3lsdHJyb3RyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNzMyMDgsImV4cCI6MjExMjk0OTIwOH0.7_EN2c5cVzNDrFmxKYfN9mtG36WUQR2Q8FWajXJFvT8";
+const root = document.getElementById("root");
+const token = new URLSearchParams(location.search).get("t") || "";
+function el(t, c, x){ const e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
+function msg(t){ root.replaceChildren(el("div","msg",t)); }
+function ago(iso){ const s=Math.max(0,Math.round((Date.now()-new Date(iso))/1000)); return s<60? s+" s ago" : Math.round(s/60)+" min ago"; }
+
+async function load(){
+  if(!/^[0-9a-f]{16,40}$/i.test(token)) return msg("This link doesn't look right.");
+  try{
+    const r = await fetch(SUPABASE_URL+"/rest/v1/rpc/public_safety_share",{method:"POST",
+      headers:{apikey:ANON,Authorization:"Bearer "+ANON,"Content-Type":"application/json"},body:JSON.stringify({t:token})});
+    const rows = await r.json(); const s = Array.isArray(rows)?rows[0]:null;
+    if(!s) return msg("This location share has ended.");
+    const d=0.004, la=s.lat, ln=s.lng;
+    const src="https://www.openstreetmap.org/export/embed.html?bbox="+[ln-d,la-d*0.7,ln+d,la+d*0.7].join(",")+"&layer=mapnik&marker="+la+","+ln;
+    const wrap=el("div");
+    const h=el("h1",null,(s.first_name||"Someone")+" is sharing their location");
+    const sub=el("p","sub"); const live=el("span","live"); sub.append(live, "Updated "+ago(s.updated_at)+" · refreshes automatically");
+    const f=el("iframe","map"); f.src=src; f.title="Map";
+    const row=el("div","row"); const a=el("a","btn","Open in Maps");
+    a.href="https://www.openstreetmap.org/?mlat="+la+"&mlon="+ln+"#map=17/"+la+"/"+ln; a.target="_blank"; a.rel="noopener";
+    row.append(a);
+    const get = cleoDownloadButton("ghost"); get.classList.remove("primary"); get.classList.add("btn"); row.append(get);
+    wrap.append(h,sub,f,row);
+    root.replaceChildren(wrap);
+  }catch(e){ msg("Couldn't load. Check your connection."); }
+}
+load(); setInterval(load, 10000);
+</script>
+</body>
+</html>
